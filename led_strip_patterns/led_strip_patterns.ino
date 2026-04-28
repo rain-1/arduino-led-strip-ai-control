@@ -4,7 +4,7 @@
 #define LED_TYPE WS2812B
 #define COLOR_ORDER GRB
 
-const uint16_t LED_COUNT = 30;
+const uint16_t LED_COUNT = 65;
 const uint8_t BRIGHTNESS = 32;
 const uint16_t FRAME_MS = 20;
 

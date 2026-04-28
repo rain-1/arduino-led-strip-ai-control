@@ -1,6 +1,6 @@
 # Arduino Uno LED Strip Patterns
 
-This project contains a simple Arduino sketch for a 3-wire addressable LED strip, likely a WS2812/NeoPixel-style strip.
+This project contains a simple Arduino sketch for a 3-wire addressable LED strip. The tested strip is a 5V addressable strip with 65 LEDs.
 
 ## Wiring
 
@@ -27,7 +27,7 @@ Important:
 
 1. Open `led_strip_patterns/led_strip_patterns.ino` in the Arduino IDE.
 2. Install the `FastLED` library from Library Manager.
-3. Set `LED_COUNT` near the top of the sketch to match your strip.
+3. `LED_COUNT` is set to 65 for the tested strip. Change it if you use a different strip.
 4. If your strip is WS2811 instead of WS2812B, change `LED_TYPE` in the sketch to `WS2811`.
 5. Select board `Arduino Uno`.
 6. Select the Arduino USB port.
@@ -38,6 +38,8 @@ If the LEDs do not respond, unplug power and verify the strip type, data directi
 ## WSL Uploads
 
 If you are using WSL, see `WSL_ARDUINO.md` for USB pass-through, permissions, compile, and upload commands.
+
+For the short command reference, see `ARDUINO_CLI_COMMANDS.md`.
 
 ## Wiring Guide
 

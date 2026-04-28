@@ -1,12 +1,12 @@
 # LED Strip Wiring
 
-This guide assumes a 3-wire addressable LED strip with red, black, and green wires.
+This guide assumes the tested 3-wire 5V addressable LED strip with red, black, and green wires.
 
 ## Parts
 
 - Arduino Uno
 - LED strip
-- External regulated power supply matching the LED strip voltage
+- 5V power supply for the tested strip
 - 470 ohm resistor for the data line
 - Optional 1000 uF capacitor for the strip power input
 
@@ -16,7 +16,7 @@ Your resistor measured about 475 ohms, which is correct for a nominal 470 ohm re
 
 | LED strip wire | Connect to |
 | --- | --- |
-| Red | Positive output of the strip's rated power supply |
+| Red | 5V positive |
 | Black | Power supply GND and Arduino GND |
 | Green | Arduino Uno pin 6 through the 470 ohm resistor |
 
@@ -29,7 +29,7 @@ Arduino pin 6 -> 470 ohm resistor -> LED strip green/data input
 Power/common ground:
 
 ```text
-Power supply + -> LED strip red
+5V supply +    -> LED strip red
 Power supply - -> LED strip black
 Arduino GND    -> LED strip black / power supply -
 ```
@@ -39,7 +39,7 @@ Arduino GND    -> LED strip black / power supply -
 - Do not connect a 12V strip to the Arduino 5V pin.
 - Do not connect 12V to any Arduino signal or power pin.
 - Do not power a long LED strip from the Arduino 5V pin.
-- Use a power supply that matches the strip's voltage rating.
+- Use a 5V power supply for this tested strip.
 - The Arduino data signal and the LED strip power supply must share GND.
 - Keep brightness low until the strip is confirmed working.
 
@@ -78,4 +78,4 @@ Check these before applying power:
 - Arduino GND is connected to the same GND.
 - Green wire goes through the resistor to Arduino pin 6.
 - Data is connected to `DIN`, not `DOUT`.
-- The sketch `LED_COUNT` matches your strip closely enough for testing.
+- The sketch `LED_COUNT` is set to 65 for this strip.
