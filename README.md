@@ -44,3 +44,7 @@ For the short command reference, see `ARDUINO_CLI_COMMANDS.md`.
 ## Wiring Guide
 
 See `WIRING.md` for the LED strip wiring table, resistor placement, and power safety checks.
+
+## Codex Mood Lamp
+
+See `MOOD_LAMP.md` for the serial-controlled expressive sketch.
