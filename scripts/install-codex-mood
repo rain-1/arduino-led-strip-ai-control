@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+bin_dir="${HOME}/.local/bin"
+service_dir="${HOME}/.config/systemd/user"
+
+mkdir -p "$bin_dir"
+ln -sf "${repo_dir}/scripts/codex-mood" "${bin_dir}/codex-mood"
+ln -sf "${repo_dir}/scripts/codex-mood-daemon" "${bin_dir}/codex-mood-daemon"
+
+echo "Installed:"
+echo "  ${bin_dir}/codex-mood"
+echo "  ${bin_dir}/codex-mood-daemon"
+
+if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
+  mkdir -p "$service_dir"
+  cat > "${service_dir}/codex-mood.service" <<SERVICE
+[Unit]
+Description=Codex LED mood bridge
+
+[Service]
+ExecStart=${bin_dir}/codex-mood-daemon
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target
+SERVICE
+
+  systemctl --user daemon-reload
+  systemctl --user enable --now codex-mood.service
+  echo "Enabled and started user service: codex-mood.service"
+else
+  echo
+  echo "systemd user services are not available in this WSL session."
+  echo "Start manually with:"
+  echo "  nohup ${bin_dir}/codex-mood-daemon >/tmp/codex-mood-daemon.out 2>&1 &"
+fi

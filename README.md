@@ -48,3 +48,7 @@ See `WIRING.md` for the LED strip wiring table, resistor placement, and power sa
 ## Codex Mood Lamp
 
 See `MOOD_LAMP.md` for the serial-controlled expressive sketch.
+
+See `CODEX_MOOD_BRIDGE.md` for the failsafe bridge that future Codex sessions can use without depending on the Arduino being connected.
+
+The bridge is implemented by `scripts/codex-mood`, `scripts/codex-mood-daemon`, and `scripts/install-codex-mood`.

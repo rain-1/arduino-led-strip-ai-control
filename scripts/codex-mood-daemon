@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Serial daemon for the Codex LED mood bridge.
+
+The daemon owns the Arduino serial port and accepts short commands over a Unix
+datagram socket. Missing devices, disconnects, and write failures are logged but
+never propagated to client commands.
+"""
+
+import argparse
+import os
+import select
+import socket
+import subprocess
+import time
+from datetime import datetime
+
+
+DEFAULT_SOCKET_PATH = "/tmp/codex-mood.sock"
+DEFAULT_LOG_PATH = "/tmp/codex-mood.log"
+DEFAULT_PORTS = ("/dev/ttyACM0", "/dev/ttyUSB0")
+BAUD = "115200"
+RECONNECT_SECONDS = 1.0
+
+
+class MoodDaemon:
+    def __init__(self, socket_path: str, log_path: str, ports: list[str]):
+        self.socket_path = socket_path
+        self.log_path = log_path
+        self.ports = ports
+        self.serial_fd: int | None = None
+        self.serial_path: str | None = None
+        self.next_connect_at = 0.0
+
+    def run(self) -> None:
+        sock = self.open_socket()
+        self.log("daemon started")
+
+        while True:
+            self.ensure_serial()
+            readable, _, _ = select.select([sock], [], [], 0.25)
+
+            if not readable:
+                continue
+
+            try:
+                payload, _ = sock.recvfrom(128)
+            except OSError as exc:
+                self.log(f"socket read failed: {exc}")
+                continue
+
+            command = payload.decode("utf-8", "replace").strip()
+            if command:
+                self.send_command(command)
+
+    def open_socket(self) -> socket.socket:
+        try:
+            os.unlink(self.socket_path)
+        except FileNotFoundError:
+            pass
+
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+        sock.bind(self.socket_path)
+        os.chmod(self.socket_path, 0o666)
+        return sock
+
+    def ensure_serial(self) -> None:
+        if self.serial_fd is not None:
+            if self.serial_path and os.path.exists(self.serial_path):
+                return
+            self.close_serial("serial device disappeared")
+
+        now = time.monotonic()
+        if now < self.next_connect_at:
+            return
+
+        self.next_connect_at = now + RECONNECT_SECONDS
+
+        for port in self.ports:
+            if not os.path.exists(port):
+                continue
+
+            try:
+                subprocess.run(
+                    [
+                        "stty",
+                        "-F",
+                        port,
+                        BAUD,
+                        "raw",
+                        "-echo",
+                        "-hupcl",
+                    ],
+                    check=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=0.5,
+                )
+                fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+                self.serial_fd = fd
+                self.serial_path = port
+                self.log(f"connected {port}")
+                time.sleep(2.0)
+                self.send_command("idle")
+                return
+            except Exception as exc:
+                self.close_serial(f"connect failed for {port}: {exc}")
+
+    def send_command(self, command: str) -> None:
+        self.ensure_serial()
+
+        if self.serial_fd is None:
+            self.log(f"dropped without serial: {command}")
+            return
+
+        try:
+            os.write(self.serial_fd, f"{command}\n".encode("utf-8"))
+            self.log(f"sent: {command}")
+        except OSError as exc:
+            self.close_serial(f"write failed: {exc}")
+
+    def close_serial(self, reason: str) -> None:
+        if self.serial_fd is not None:
+            try:
+                os.close(self.serial_fd)
+            except OSError:
+                pass
+
+        self.serial_fd = None
+        self.serial_path = None
+        self.log(reason)
+
+    def log(self, message: str) -> None:
+        timestamp = datetime.now().isoformat(timespec="seconds")
+        try:
+            with open(self.log_path, "a", encoding="utf-8") as log_file:
+                log_file.write(f"{timestamp} {message}\n")
+        except OSError:
+            pass
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run the Codex mood bridge daemon.")
+    parser.add_argument(
+        "--socket",
+        default=os.environ.get("CODEX_MOOD_SOCKET", DEFAULT_SOCKET_PATH),
+        help=f"Unix datagram socket path, default {DEFAULT_SOCKET_PATH}",
+    )
+    parser.add_argument(
+        "--log",
+        default=os.environ.get("CODEX_MOOD_LOG", DEFAULT_LOG_PATH),
+        help=f"log path, default {DEFAULT_LOG_PATH}",
+    )
+    parser.add_argument(
+        "--port",
+        action="append",
+        dest="ports",
+        help="serial port to try; may be passed more than once",
+    )
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    ports = args.ports or list(DEFAULT_PORTS)
+    MoodDaemon(args.socket, args.log, ports).run()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
